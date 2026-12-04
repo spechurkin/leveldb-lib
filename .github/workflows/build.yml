@@ -49,11 +49,6 @@ jobs:
           $compiler = (Get-Command cl.exe -CommandType Application -ErrorAction Stop).Source
           $linker = (Resolve-Path -LiteralPath (Join-Path (Split-Path -Parent $compiler) 'link.exe') -ErrorAction Stop).Path
           "CARGO_TARGET_${{ matrix.arch == 'arm64' && 'AARCH64' || 'X86_64' }}_PC_WINDOWS_MSVC_LINKER=$linker" >> $env:GITHUB_ENV
-      - uses: shogo82148/actions-setup-perl@v1
-        if: matrix.perl
-        with:
-          distribution: ${{ runner.os == 'Windows' && 'strawberry' || 'default' }}
-          perl-version: ${{ runner.os == 'Windows' && '5.42' || '5' }}
       - name: Node build inputs
         id: node
         run: python tools/node_headers.py
@@ -93,7 +88,7 @@ jobs:
         if: matrix.perl
         shell: bash
         run: |
-          gem install fiddle --no-document
+          ruby -rfiddle/import -e '' 2>/dev/null || gem install fiddle --no-document
           ruby -I bindings/ruby/lib bindings/ruby/test/database_test.rb
           cd bindings/ruby
           gem build multileveldb.gemspec
@@ -102,6 +97,11 @@ jobs:
         run: |
           go -C bindings/go test ./...
           go -C bindings/go vet ./...
+      - uses: shogo82148/actions-setup-perl@v1
+        if: matrix.perl
+        with:
+          distribution: ${{ runner.os == 'Windows' && 'strawberry' || 'default' }}
+          perl-version: ${{ runner.os == 'Windows' && '5.42' || '5' }}
       - name: Perl dependencies
         if: matrix.perl
         run: cpanm --notest ${{ runner.os == 'Windows' && 'FFI::Platypus@2.11' || 'FFI::Platypus' }}

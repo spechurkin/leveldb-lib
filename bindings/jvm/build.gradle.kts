@@ -1,7 +1,10 @@
 plugins { `java-library`; `maven-publish`; signing }
 group = "io.github.spechurkin"
 version = "1.0.0"
-repositories { mavenCentral() }
+repositories {
+    maven("https://maven-central.storage-download.googleapis.com/maven2")
+    mavenCentral()
+}
 dependencies { api("net.java.dev.jna:jna:5.19.1") }
 java {
     toolchain { languageVersion.set(JavaLanguageVersion.of(25)) }

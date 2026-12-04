@@ -107,7 +107,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ needs.verify-version.outputs.version }}
-          PLATFORM: ${{ matrix.platform }}
+          ML_PLATFORM: ${{ matrix.platform }}
           CPACK_GEN: ${{ matrix.cpack }}
           EXT: ${{ matrix.ext }}
         run: |
@@ -115,7 +115,8 @@ jobs:
           (cd build && cpack -G "$CPACK_GEN")
           archive=$(find build -maxdepth 1 -type f \( -name "multileveldb-${VERSION}-*.zip" -o -name "multileveldb-${VERSION}-*.tar.gz" \) | head -n 1)
           test -n "$archive"
-          cp "$archive" "dist/multileveldb-${VERSION}-${PLATFORM}.${EXT}"
+          test -n "$ML_PLATFORM"
+          cp "$archive" "dist/multileveldb-${VERSION}-${ML_PLATFORM}.${EXT}"
       - name: Stage Node prebuild
         run: python tools/package_node.py
       - uses: actions/upload-artifact@v6
@@ -244,7 +245,7 @@ jobs:
           pkg["repository"]["url"] = f"git+https://github.com/{repo}.git"
           pkg_path.write_text(json.dumps(pkg, indent=2) + "\n", encoding="utf-8")
           PY
-          npm pack --dry-run --prefix dist/npm-ghp
+          (cd dist/npm-ghp && npm pack --dry-run)
       - name: Pack npm tarball (dry run)
         if: needs.verify-version.outputs.dry_run == 'true'
         working-directory: dist/npm-ghp

@@ -2,7 +2,10 @@ plugins {
     kotlin("jvm") version "2.4.21"
     application
 }
-repositories { mavenCentral() }
+repositories {
+    maven("https://maven-central.storage-download.googleapis.com/maven2")
+    mavenCentral()
+}
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8
     targetCompatibility = JavaVersion.VERSION_1_8
