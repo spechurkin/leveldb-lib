@@ -2,7 +2,7 @@ Gem::Specification.new do |spec|
   spec.name = 'multileveldb'
   spec.version = '1.0.0'
   spec.summary = 'Binary-safe LevelDB access through the MultiLevelDB C ABI'
-  spec.authors = ['MultiLevelDB contributors']
+  spec.authors = ['spechurkin']
   spec.license = '0BSD'
   spec.required_ruby_version = '>= 3.1'
   spec.files = Dir['lib/**/*.rb'] + ['README.md', 'LICENSE']

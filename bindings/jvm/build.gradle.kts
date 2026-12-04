@@ -1,5 +1,5 @@
 plugins { `java-library`; `maven-publish`; signing }
-group = "io.multileveldb"
+group = "io.github.spechurkin"
 version = "1.0.0"
 repositories { mavenCentral() }
 dependencies { api("net.java.dev.jna:jna:5.19.1") }
