@@ -179,10 +179,22 @@ jobs:
           group=$(tr -d '\r' < bindings/jvm/build.gradle.kts | sed -n 's/^group = "\([^"]*\)"/\1/p')
           test -n "$group"
           pom_url="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}/${group//./\/}/multileveldb/${VERSION}/multileveldb-${VERSION}.pom"
-          if [ "$(curl -sS -o /dev/null -w '%{http_code}' -u "${GITHUB_ACTOR}:${GITHUB_TOKEN}" "$pom_url")" = "200" ]; then
-            echo "Maven ${group}:multileveldb:${VERSION} already published; skipping."
-          else
-            gradle -p bindings/jvm publishLibraryPublicationToGitHubPackagesRepository
+          http_code=$(curl -sS -o /dev/null -w '%{http_code}' -u "${GITHUB_ACTOR}:${GITHUB_TOKEN}" "$pom_url")
+          if [ "$http_code" = "200" ] || [ "$http_code" = "302" ]; then
+            echo "Maven ${group}:multileveldb:${VERSION} already published (HTTP ${http_code}); skipping."
+            exit 0
+          fi
+          set +e
+          out=$(gradle -p bindings/jvm publishLibraryPublicationToGitHubPackagesRepository 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$out"
+          if [ "$status" -ne 0 ]; then
+            if printf '%s\n' "$out" | grep -q 'status code 409'; then
+              echo "Maven ${group}:multileveldb:${VERSION} already published (HTTP 409); skipping."
+            else
+              exit "$status"
+            fi
           fi
 
   publish-npm-ghp:
@@ -491,6 +503,8 @@ jobs:
           test -f "multileveldb-${VERSION}-py3-none-any.whl"
           test -f "multileveldb-${VERSION}.tar.gz"
           test -f "MultiLevelDB-${VERSION}.tar.gz"
+          # GitHub Release asset names are case-insensitive; avoid colliding with Python sdist.
+          mv "MultiLevelDB-${VERSION}.tar.gz" "MultiLevelDB-perl-${VERSION}.tar.gz"
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v6

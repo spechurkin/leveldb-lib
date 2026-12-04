@@ -251,7 +251,7 @@ selects publishing.
 | Native C/C++      | GitHub Release (`6` archives + `SHA256SUMS.txt` + SLSA attestation)             | Built-in `GITHUB_TOKEN` (`contents: write`, `attestations: write`) |
 | Rust              | GitHub Release (`multileveldb-<version>.crate`)                                 | Built-in `GITHUB_TOKEN` (`contents: write`)                        |
 | Python            | GitHub Release (`.whl` + sdist `.tar.gz`)                                       | Built-in `GITHUB_TOKEN` (`contents: write`)                        |
-| Perl              | GitHub Release (`MultiLevelDB-<version>.tar.gz`)                                | Built-in `GITHUB_TOKEN` (`contents: write`)                        |
+| Perl              | GitHub Release (`MultiLevelDB-perl-<version>.tar.gz`)                           | Built-in `GITHUB_TOKEN` (`contents: write`)                        |
 | Go                | Git subdirectory tag `bindings/go/vX.Y.Z`                                       | Built-in `GITHUB_TOKEN` (`contents: write`)                        |
 
 ### Manual release checklist
