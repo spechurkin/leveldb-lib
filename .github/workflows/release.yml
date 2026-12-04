@@ -167,13 +167,23 @@ jobs:
           path: bindings/jvm/build/libs/*.jar
       - name: Publish Maven package to GitHub Packages
         if: needs.verify-version.outputs.dry_run != 'true'
+        shell: bash
         env:
+          VERSION: ${{ needs.verify-version.outputs.version }}
           ML_PUBLISH_GITHUB_PACKAGES: 'true'
           ML_REPO_URL: https://github.com/${{ github.repository }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gradle -p bindings/jvm publishLibraryPublicationToGitHubPackagesRepository
+        run: |
+          group=$(tr -d '\r' < bindings/jvm/build.gradle.kts | sed -n 's/^group = "\([^"]*\)"/\1/p')
+          test -n "$group"
+          pom_url="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}/${group//./\/}/multileveldb/${VERSION}/multileveldb-${VERSION}.pom"
+          if [ "$(curl -sS -o /dev/null -w '%{http_code}' -u "${GITHUB_ACTOR}:${GITHUB_TOKEN}" "$pom_url")" = "200" ]; then
+            echo "Maven ${group}:multileveldb:${VERSION} already published; skipping."
+          else
+            gradle -p bindings/jvm publishLibraryPublicationToGitHubPackagesRepository
+          fi
 
   publish-npm-ghp:
     needs: [ verify-version, build-native ]
@@ -260,12 +270,17 @@ jobs:
         working-directory: dist/npm-ghp
         shell: bash
         env:
+          VERSION: ${{ needs.verify-version.outputs.version }}
           OWNER: ${{ github.repository_owner }}
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           scope="@${OWNER,,}"
           printf '%s:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}\n' "$scope" > .npmrc
-          npm publish
+          if npm view "${scope}/multileveldb@${VERSION}" version >/dev/null 2>&1; then
+            echo "npm ${scope}/multileveldb@${VERSION} already published; skipping."
+          else
+            npm publish
+          fi
 
   publish-nuget-ghp:
     needs: [ verify-version, build-native ]
@@ -347,10 +362,26 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          spec_url="https://rubygems.pkg.github.com/${OWNER}/quick/Marshal.4.8/multileveldb-${VERSION}.gemspec.rz"
+          if [ "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${GITHUB_TOKEN}" "$spec_url")" = "200" ]; then
+            echo "RubyGem multileveldb ${VERSION} already published; skipping."
+            exit 0
+          fi
           mkdir -p "$HOME/.gem"
           printf -- '---\n:github: Bearer %s\n' "$GITHUB_TOKEN" > "$HOME/.gem/credentials"
           chmod 600 "$HOME/.gem/credentials"
-          gem push --key github --host "https://rubygems.pkg.github.com/${OWNER}" "bindings/ruby/multileveldb-${VERSION}.gem"
+          set +e
+          out=$(gem push --key github --host "https://rubygems.pkg.github.com/${OWNER}" "bindings/ruby/multileveldb-${VERSION}.gem" 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$out"
+          if [ "$status" -ne 0 ]; then
+            if printf '%s\n' "$out" | grep -qiE 'already (exists|been pushed)|cannot publish over existing|repushing.*not allowed|409'; then
+              echo "RubyGem multileveldb ${VERSION} already published; skipping."
+            else
+              exit "$status"
+            fi
+          fi
 
   package-crates:
     needs: [ verify-version, build-native ]
@@ -476,6 +507,7 @@ jobs:
         if: needs.verify-version.outputs.dry_run != 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ needs.verify-version.outputs.version }}
           files: release-assets/*
           generate_release_notes: true
 
